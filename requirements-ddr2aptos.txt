@@ -1,0 +1,9 @@
+# Existing GUES environment: ../GUES/.runtime/envs/gues/bin/python
+# Runtime dependencies only; no saliency generation or source pretraining tools.
+torch==1.13.0
+torchvision==0.14.0
+numpy==1.21.6
+Pillow==9.3.0
+scikit-learn==1.0.2
+yacs==0.1.8
+PyYAML==6.0

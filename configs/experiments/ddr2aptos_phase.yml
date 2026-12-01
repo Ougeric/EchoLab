@@ -1,0 +1,9 @@
+# Exploratory weight, not selected from target test labels.
+MODEL:
+  PRETRAIN_PATH: ../GUES/logs/pretrain/deit_base/dr/ddr/transformer_best_model.pth
+DATASETS:
+  ROOT_TRAIN_DIR: ../GUES/data/Dr/GDRBench_B_20261117/aptos_saliency_list.txt
+  ROOT_TRAIN_DIR2: ../GUES/data/Dr/GDRBench_B_20261117/aptos_list.txt
+FREQUENCY:
+  PHASE_WEIGHT: 0.1
+OUTPUT_DIR: outputs/ddr2aptos/phase_w0p1/seed1234/run01

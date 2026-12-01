@@ -1,0 +1,59 @@
+EchoLab：从 GUES 提取的最小在线适应流程
+
+运行环境直接复用原项目，无需复制数据、权重或安装完整 GUES 的冗余依赖：
+  ../GUES/.runtime/envs/gues/bin/python train_gues.py --config_file configs/uda_gdrbench_B.yml MODEL.DEVICE_ID 1
+
+默认方向：DDR -> APTOS / GDRBench B，seed=1234，batch=64，4 个数据进程。
+数据和显著图清单、Source 权重直接指向 ../GUES 中现有文件。
+默认输出：outputs/ddr2aptos/seed1234/，包含 config.yml、train_log.txt、metrics.json、predictions.npz。
+predictions.npz 的 indices 是原清单行号，logits/labels 按实际随机流顺序保存。
+切换方向时使用 configs 下其他方向的 uda.yml；本次完整数值对照仅验证 DDR -> APTOS。
+相对配置文件参数和输出路径以 EchoLab 项目目录为基准，不依赖启动时的工作目录。
+
+保留的原版行为：
+- 只做一遍在线适应，每个 batch 先更新一次 VAE，再预测当前 batch。
+- Source 分类器 eval 且冻结，仅训练 VAE；标签只用于最后计分。
+- 图像及其显著图独立执行 Resize(256)、RandomCrop(224)、随机翻转和 ImageNet 归一化。
+- 编码器、解码器 latent_dim=10；使用原版 Decoder_Conv_AE_CELEBA，非 *_new 版本。
+- 0.2 * reconstruction + 0.8 * target 的混合公式，MSE 权重 0.0001、KL 权重 1.0。
+- 实际优化器为 SGD(momentum=0.9)，保留原版 AMP、梯度裁剪、调度器和 cuDNN 设置。
+- VAE 在预测时仍为 train 模式，并再次采样 latent；此处与原版保持一致。
+- 原版未使用的 vp_bank 已移除，但保留一次同形状 CPU randn 并立即释放。
+  这一步用于保持后续 sampler/worker 随机数序列一致；不再为 bank 占用显存。
+  直接删掉随机抽样会改变样本顺序及增强，无法逐数值复现。
+
+精简范围：
+- 补全 config/datasets/model/solver/processor 的包导出，修复 utils/__init__.py 文件名。
+- 移除未使用的数据加载器、身份采样、DDP、度量学习损失、冗余配置和变量。
+- model/make_model.py 只保留此路径所需的 ViT + BN + 五类线性分类器，forward(image) 返回 logits。
+- 使用 strict=True 加载完整 Source 权重，避免静默漏载。
+- 保留 ViT backbone 原文件以便对照；训练主路径不导入原项目的 Python 模块。
+
+完整对照（两个命令依次运行，避免同时占用显存）：
+  PYTHONDONTWRITEBYTECODE=1 ../GUES/.runtime/envs/gues/bin/python tools/verify_gues.py --implementation original --gpu 1
+  PYTHONDONTWRITEBYTECODE=1 ../GUES/.runtime/envs/gues/bin/python tools/verify_gues.py --implementation echolab --gpu 1
+  PYTHONDONTWRITEBYTECODE=1 ../GUES/.runtime/envs/gues/bin/python tools/verify_gues.py --compare
+
+记录器在独立进程中运行原版及精简版入口，仅添加被动观测。
+原项目文件不修改、数据不复制；原版日志也重定向到 EchoLab/outputs/verification/original。
+对照结果：outputs/verification/comparison.json。
+对照内容：3662 张完整流的顺序、标签、逐张 logits/argmax、初始和最终 VAE 状态、Source 状态。
+
+本次完整测试结果（2026-11-30，RTX 4090，PyTorch 1.13.0+cu117）：
+  3662 张，58 个 batch，seed=1234，batch=64。
+                  ACC          QWK          AVG
+  原 GUES         76.160568%   81.851423%   79.005995%
+  EchoLab         76.160568%   81.851423%   79.005995%
+
+3662/3662 个类别预测一致，样本流顺序、标签、初始 VAE 和 Source 状态一致。
+两次运行中的 Source 权重/BN 状态均未改变，Source 未产生梯度。
+前 57 个完整 batch 的 logits 逐位一致；仅最后 14 张的 logits 有浮点差异，
+最大绝对差 8.225440979003906e-6。最终 VAE SHA256 不同，因此不声称逐位复现。
+对照脚本以 logits 的 rtol=1e-5、atol=1e-5，类别和指标完全一致作为数值验收，
+同时单独保留 strict_bitwise_match=false 和 same_final_vae=false，不隐藏差异。
+再次运行原 GUES 后，原版两次结果及最终 VAE 状态逐位一致；没有把差异归因为随机波动。
+原 GUES 本次指标也与原项目已有 seed1234 历史记录一致。
+
+峰值已分配显存：原版 12.55084 GiB，EchoLab 10.49733 GiB，降低约 2.05 GiB。
+另已通过语法、包导入、六方向配置/外部路径检查，以及 num_workers=0 的真实图像配对读取。
+测试日志、预测数组和详细 JSON 保存在 outputs/verification/ 中。

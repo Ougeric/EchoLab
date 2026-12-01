@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Use ordinary Git in normal clones, or the alternate metadata in this workspace.
+set -euo pipefail
+project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -f "$project_root/.git-local/HEAD" ]]; then
+    exec git --git-dir="$project_root/.git-local" --work-tree="$project_root" "$@"
+fi
+exec git -C "$project_root" "$@"

@@ -1,0 +1,43 @@
+{
+  "direction": "DDR -> APTOS (GDRBench B)",
+  "samples": 3662,
+  "original_metrics": {
+    "ACC": 0.761605679956308,
+    "QWK": 0.8185142291568579,
+    "AVG": 0.790059954556583
+  },
+  "echolab_metrics": {
+    "ACC": 0.761605679956308,
+    "QWK": 0.8185142291568579,
+    "AVG": 0.790059954556583
+  },
+  "same_stream_order": true,
+  "same_labels": true,
+  "same_first_batch_inputs": true,
+  "same_initial_vae": true,
+  "same_final_vae": false,
+  "same_source": true,
+  "source_unchanged_both": true,
+  "source_has_no_gradients_both": true,
+  "same_logits_bitwise": false,
+  "logits_finite_both": true,
+  "logits_close_float32": true,
+  "logit_tolerance": {
+    "rtol": 1e-05,
+    "atol": 1e-05
+  },
+  "max_abs_logit_difference": 8.225440979003906e-06,
+  "samples_with_any_logit_difference": 14,
+  "matching_predictions": 3662,
+  "same_metrics": true,
+  "strict_bitwise_match": false,
+  "passed": true,
+  "original_repeat": {
+    "same_stream_order": true,
+    "same_metrics": true,
+    "same_logits_bitwise": true,
+    "same_final_vae": true,
+    "max_abs_logit_difference": 0.0,
+    "matching_predictions": 3662
+  }
+}

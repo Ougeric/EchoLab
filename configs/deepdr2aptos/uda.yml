@@ -1,0 +1,6 @@
+MODEL:
+  PRETRAIN_PATH: /data1/zhaoyuheng/projects/GUES/logs/pretrain/deit_base/dr/deepdr/transformer_best_model.pth
+DATASETS:
+  ROOT_TRAIN_DIR: /data1/zhaoyuheng/projects/GUES/data/Dr/GDRBench_B_20261117/aptos_saliency_list.txt
+  ROOT_TRAIN_DIR2: /data1/zhaoyuheng/projects/GUES/data/Dr/GDRBench_B_20261117/aptos_list.txt
+OUTPUT_DIR: outputs/deepdr2aptos/seed1234
